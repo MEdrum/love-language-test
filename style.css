@@ -11,7 +11,7 @@
     color-scheme: light;
 }
 
-:root:is([data-theme="dark"], :has(.theme-switch input:checked)) {
+:root[data-theme="dark"] {
     --paper: #180f15;
     --surface: #241821;
     --control: #33232c;
@@ -120,12 +120,21 @@ footer {
 .theme-switch {
     display: inline-flex;
     align-items: center;
-    gap: .25rem;
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+    color: var(--wine);
     cursor: pointer;
 }
 
-.theme-switch input {
-    accent-color: var(--wine);
+.theme-switch::before {
+    content: "☾";
+    font-size: 1.3rem;
+    line-height: 1;
+}
+
+:root[data-theme="dark"] .theme-switch::before {
+    content: "☀︎";
 }
 
 .photo {

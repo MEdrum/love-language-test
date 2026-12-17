@@ -197,7 +197,7 @@ function sharedSessionForm() {
         if (!isSlug(slug)) {
             try {
                 const url = new URL(slug);
-                if (url.origin === serverOrigin) slug = url.pathname.match(/^\/r\/([^/]+)\/?$/)?.[1];
+                if (url.origin === serverOrigin) slug = url.pathname.match(/^\/r\/([^/]+)\/?$/)?.[1] ?? url.searchParams.get('result');
                 else if (url.origin === location.origin || url.origin === 'https://medrum.github.io') slug = url.searchParams.get('result');
             } catch { slug = null; }
         }
@@ -342,6 +342,13 @@ function showIntro() {
     saved.setAttribute('aria-labelledby', savedHeading.id);
     const savedList = document.createElement('div');
     saved.append(savedHeading, sharedSessionForm(), savedList);
+    if (location.origin === 'https://medrum.github.io') {
+        const canonical = element('a', 'Open the quiz on fabianflow.de');
+        canonical.href = serverOrigin + '/';
+        const linkRow = element('p', '', 'quiz-copy');
+        linkRow.append(canonical);
+        intro.append(linkRow);
+    }
     app.replaceChildren(intro, saved);
     void showSavedSessions(savedList);
 }
