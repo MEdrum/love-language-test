@@ -15,25 +15,6 @@
     margin-top: 1.75rem;
 }
 
-.model-choice {
-    display: flex;
-    align-items: baseline;
-    gap: .65rem;
-    margin-block: .8rem;
-    cursor: pointer;
-}
-
-.model-choice input {
-    accent-color: var(--wine);
-    flex-shrink: 0;
-}
-
-.model-choice span {
-    display: block;
-    color: var(--quiet);
-    font-size: .9rem;
-}
-
 .quiz form [role="alert"]:not(:empty) {
     margin-bottom: .75rem;
 }
@@ -387,21 +368,6 @@
     color: var(--wine);
     font-weight: 650;
     cursor: pointer;
-}
-
-.quiz-field {
-    display: grid;
-    gap: .35rem;
-    max-width: 32rem;
-    margin-block: 1rem;
-}
-
-.quiz-field :is(input, select) {
-    min-width: 0;
-}
-
-.quiz-field[hidden] {
-    display: none;
 }
 
 .saved-sessions {

@@ -43,7 +43,7 @@ function heading(text) {
 }
 
 function field(labelText, type, value = '') {
-    const label = element('label', labelText, 'quiz-field');
+    const label = element('label', labelText, 'form-field');
     const input = document.createElement('input');
     input.type = type;
     input.value = value;
@@ -114,7 +114,7 @@ function modelPicker(selected) {
     const fieldset = document.createElement('fieldset');
     fieldset.append(element('legend', 'Choose one or more frameworks'));
     for (const id of Object.keys(modelNames)) {
-        const label = element('label', '', 'model-choice');
+        const label = element('label', '', 'choice-label');
         const input = document.createElement('input');
         input.type = 'checkbox';
         input.name = 'model';
@@ -305,7 +305,7 @@ function showIntro() {
     submit.type = 'submit';
     submit.className = 'primary';
     submit.textContent = 'Start the quiz';
-    const lengthLabel = element('label', 'Session length', 'quiz-field');
+    const lengthLabel = element('label', 'Session length', 'form-field');
     const length = document.createElement('select');
     for (const [key, title] of [['quick', 'Short'], ['extended', 'Extended']]) {
         const limit = bank.lengths[key];
@@ -421,7 +421,7 @@ function conflictFollowUp() {
     const choices = document.createElement('fieldset');
     choices.append(element('legend', prompt));
     for (const option of options) {
-        const label = element('label', '', 'model-choice');
+        const label = element('label', '', 'choice-label');
         const input = document.createElement('input');
         input.type = 'radio';
         input.name = id;
@@ -467,7 +467,7 @@ function serverSettings(entry, title, onSaved, initialPassword = '') {
     const current = field('Current password', 'password');
     const next = field('New password', 'password');
     current.input.maxLength = next.input.maxLength = 256;
-    const passwordAction = element('label', 'Password action', 'quiz-field');
+    const passwordAction = element('label', 'Password action', 'form-field');
     const action = document.createElement('select');
     for (const [value, text] of [['keep', 'Keep current setting'], ['change', 'Set a new password'], ['remove', 'Remove password']]) {
         const option = element('option', text);
