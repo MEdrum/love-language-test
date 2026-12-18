@@ -2,6 +2,7 @@ import { Assessment, isAnswered } from './engine.js?v=11';
 import { deleteRecord, downloadRecord, exportRecord, rememberServerCopy, saveBank, savedBank, saveRecord, savedRecord, savedRecords, serverOrigin, serverResult, slugPattern } from './records.js?v=11';
 import { resultCharts } from './result-charts.js';
 import { addSavedScoreRanges, reasons, summarize } from './quiz-run.js?v=11';
+import { quizSettings, unpackBank } from './bank-loader.js';
 
 const app = document.querySelector('#app');
 const modelNames = {
@@ -15,6 +16,7 @@ const modelDescriptions = {
     research10: 'A research-inspired framework covering a wider range of relationship behaviours.'
 };
 let bank;
+let bankRequest;
 let session;
 let record;
 const storageStatus = document.createElement('p');
@@ -215,17 +217,12 @@ function dateText(value) {
     return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
 }
 
-async function goHome() {
-    try {
-        bank ??= await fetchBank();
-        session = undefined;
-        record = undefined;
-        storageStatus.textContent = '';
-        showIntro();
-        document.querySelector('h1').focus();
-    } catch (error) {
-        storageStatus.textContent = error.message;
-    }
+function goHome() {
+    session = undefined;
+    record = undefined;
+    storageStatus.textContent = '';
+    showIntro();
+    document.querySelector('h1').focus();
 }
 
 async function showSavedSessions(container) {
@@ -274,10 +271,24 @@ async function showSavedSessions(container) {
     }
 }
 
-async function fetchBank() {
-    const response = await fetch('./questions.json?v=8');
-    if (!response.ok) throw new Error('Question bank unavailable');
-    return response.json();
+function fetchBank() {
+    if (!bankRequest) {
+        bankRequest = savedBank(quizSettings.schemaVersion).catch(() => null).then(async cached => {
+            if (cached) return cached;
+            const response = await fetch('./questions.compact.json?v=8', { signal: AbortSignal.timeout(12000) });
+            if (!response.ok) throw new Error('Question bank unavailable');
+            const loaded = unpackBank(await response.json());
+            void saveBank(loaded).catch(() => {});
+            return loaded;
+        }).then(loaded => {
+            bank = loaded;
+            return loaded;
+        }).catch(error => {
+            bankRequest = undefined;
+            throw error;
+        });
+    }
+    return bankRequest;
 }
 
 async function supplementSavedRanges(entry, version, answers) {
@@ -294,11 +305,11 @@ async function supplementSavedRanges(entry, version, answers) {
 
 function showIntro() {
     const intro = element('div');
-    intro.append(element('p', bank.instructions, 'quiz-copy'));
+    intro.append(element('p', quizSettings.instructions, 'quiz-copy'));
     intro.append(element('p', 'This quiz is for personal reflection. Sessions save in this browser as you go. Sharing a server copy is optional.', 'quiz-copy'));
     const form = document.createElement('form');
     const settings = element('details', '', 'session-settings');
-    const fieldset = modelPicker(Object.keys(bank.models));
+    const fieldset = modelPicker(Object.keys(modelNames));
     const error = element('p', '', 'quiz-copy');
     error.setAttribute('role', 'alert');
     const submit = document.createElement('button');
@@ -308,7 +319,7 @@ function showIntro() {
     const lengthLabel = element('label', 'Session length', 'form-field');
     const length = document.createElement('select');
     for (const [key, title] of [['quick', 'Short'], ['extended', 'Extended']]) {
-        const limit = bank.lengths[key];
+        const limit = quizSettings.lengths[key];
         const option = element('option', `${title} (${limit.single} for one framework, ${limit.combined} for several)`);
         option.value = key;
         length.append(option);
@@ -319,7 +330,7 @@ function showIntro() {
     name.input.maxLength = 80;
     settings.append(element('summary', 'Settings'), fieldset, lengthLabel, error);
     form.append(format.label, name.label, submit, settings);
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
         event.preventDefault();
         const selected = [...form.querySelectorAll('input:checked')].map(input => input.value);
         if (!selected.length) {
@@ -328,12 +339,27 @@ function showIntro() {
             fieldset.querySelector('input').focus();
             return;
         }
-        const limits = bank.lengths[length.value];
-        session = new Assessment(bank, selected, { maxQuestions: selected.length === 1 ? limits.single : limits.combined });
-        record = { id: crypto.randomUUID(), name: name.input.value.trim(), createdAt: new Date().toISOString(), completedAt: null,
-            answerMode: format.select.value };
-        void saveBank(bank).catch(localError);
-        showQuestion();
+        error.textContent = '';
+        storageStatus.textContent = '';
+        submit.disabled = true;
+        submit.textContent = 'Loading questions…';
+        const sessionSettings = { length: length.value, name: name.input.value.trim(), answerMode: format.select.value };
+        try {
+            const loaded = await fetchBank();
+            if (!form.isConnected) return;
+            const limits = loaded.lengths[sessionSettings.length];
+            session = new Assessment(loaded, selected, { maxQuestions: selected.length === 1 ? limits.single : limits.combined });
+            record = { id: crypto.randomUUID(), name: sessionSettings.name, createdAt: new Date().toISOString(), completedAt: null,
+                answerMode: sessionSettings.answerMode };
+            showQuestion();
+        } catch (error) {
+            console.error(error);
+            if (form.isConnected) {
+                submit.textContent = 'Retry loading questions';
+                submit.disabled = false;
+                storageStatus.textContent = 'The questions could not be loaded. Try again.';
+            }
+        }
     });
     intro.append(form);
     const saved = element('section', '', 'saved-sessions');
@@ -351,6 +377,7 @@ function showIntro() {
     }
     app.replaceChildren(intro, saved);
     void showSavedSessions(savedList);
+    void fetchBank().catch(() => {});
 }
 
 function suggestionLink(questionId, prompt, options) {
@@ -762,7 +789,6 @@ try {
     if (sharedSlug !== null) {
         showSharedResult(sharedSlug);
     } else {
-        bank = await fetchBank();
         showIntro();
     }
 } catch (error) {

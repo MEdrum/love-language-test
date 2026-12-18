@@ -11,6 +11,7 @@ Open a saved session from its link or paste its slug on the quiz homepage. An op
 ## Files
 - `index.html`, `quiz.js` and `quiz.css`: the static quiz frontend. `style.css` and `theme.js` are copied from the portfolio so the quiz can run independently.
 - `questions.json`: The question bank, eligibility, category mappings and session lengths. Schema version 8 revises comparisons from feedback and keeps their IDs for issue links. The separate disagreement prompt is for reflection only.
+- `questions.compact.json`: The smaller browser download. Run `node pack-bank.mjs` after editing the question bank. If the schema version, instructions, or session lengths change, update `quizSettings` in `bank-loader.js` and the compact download's version in `quiz.js`.
 - `records.js` and `quiz-run.js`: Browser session storage, JSON export, server requests and result summaries.
 - `backend/`: The optional standard-library Python result API, Docker Compose setup and Nginx routing for the Pi.
 - `engine.js`: dependency-free JavaScript assessment engine, compatible with browser ES modules and modern Node.

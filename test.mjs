@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';import fs from 'node:fs';import {Assessment,validateBank,fitModel,informationGain} from './engine.js';
 const bank=JSON.parse(fs.readFileSync(new URL('./questions.json',import.meta.url)));assert(validateBank(bank));
+const { quizSettings, unpackBank } = await import('./bank-loader.js');
+const compact = JSON.parse(fs.readFileSync(new URL('./questions.compact.json', import.meta.url)));
+assert.deepEqual(unpackBank(compact), bank);
+assert.deepEqual(quizSettings, { schemaVersion: bank.schemaVersion, instructions: bank.instructions, lengths: bank.lengths });
 const strengthGap = question => Math.abs(question.options[0].strength - question.options[1].strength);
 assert(bank.questions.every(question => strengthGap(question) <= 1));
 for (const [model, definition] of Object.entries(bank.models)) {
